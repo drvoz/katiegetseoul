@@ -35,14 +35,22 @@ const TRIP = {
   raised: 0,
   // Budget lines (the goal is the total). Replace the example amounts with your real numbers.
   budget: [
-    { item: "Round-trip flights, 2 travelers ($1,400 each)", amount: 2800 },
-    { item: "Airbnb in Seoul", amount: 1000 },
-    { item: "Food and street snacks, 2 people × 10 days", amount: 700 },
-    { item: "K-pop concert tickets ×2", amount: 400 },
-    { item: "Subway, T-money cards, airport rail", amount: 150 },
-    { item: "Palaces, hanbok rental, museums", amount: 100 },
-    { item: "Postcards, souvenirs and shipping for supporters", amount: 150 },
-    { item: "Travel insurance, eSIMs, emergency cushion", amount: 300 }
+    { icon: "✈️", item: "Round-trip flights", detail: "2 travelers × $1,400, Tampa to Seoul and back", amount: 2800 },
+    { icon: "🏠", item: "Airbnb in Seoul", detail: "9 nights, about $111 a night, shared", amount: 1000 },
+    { icon: "🍜", item: "Food and street snacks", detail: "2 people × 10 days, about $35 per person a day", amount: 700 },
+    { icon: "🎤", item: "K-pop concert tickets", detail: "2 tickets × $200", amount: 400 },
+    { icon: "🚇", item: "Getting around", detail: "T-money subway cards and airport rail, about $75 per person", amount: 150 },
+    { icon: "🏯", item: "Palaces and culture", detail: "Palace entry, hanbok rental and museums", amount: 100 },
+    { icon: "💌", item: "Thank-yous for supporters", detail: "Postcards, stamps and small souvenirs mailed from Seoul", amount: 150 },
+    { icon: "🛟", item: "Insurance and safety cushion", detail: "Travel insurance and phone eSIMs for 2, plus an emergency fund", amount: 300 }
+  ],
+  // "What your gift covers" examples shown under the budget
+  giftExamples: [
+    { amount: 10, text: "a postcard mailed to you from Seoul" },
+    { amount: 35, text: "a full day of meals for one traveler" },
+    { amount: 75, text: "one traveler's subway and airport rail" },
+    { amount: 111, text: "one night at the Airbnb" },
+    { amount: 200, text: "one concert ticket" }
   ],
 
   // Donation links. Leave a link as "" to hide that button.
@@ -141,7 +149,7 @@ const TRIP = {
   .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px}
   .grid2{display:grid;grid-template-columns:1.3fr 1fr;gap:24px}
   @media(max-width:760px){.grid2{grid-template-columns:1fr}.hero .hangul{font-size:110px}}
-  .rotator{position:relative;margin:8px 0 0;border-radius:18px;overflow:hidden;height:clamp(240px,42vw,440px);background:#1b2340}
+  .rotator{position:relative;margin:22px 0 0;border-radius:18px;overflow:hidden;height:clamp(240px,42vw,440px);background:#1b2340}
   .slides img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.2s ease}
   .slides img.on{opacity:1}
   .rotCap{position:absolute;left:0;right:0;bottom:0;padding:44px 20px 14px;background:linear-gradient(transparent,rgba(10,14,30,.78));color:#fff;display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
@@ -155,7 +163,39 @@ const TRIP = {
   .rotBtn.prev{left:12px}.rotBtn.next{right:12px}
   @media (prefers-reduced-motion: reduce){.slides img{transition:none}}
   .bigmoney{font:600 52px/1 var(--serif)}
-  .thermoCard{display:grid;grid-template-columns:130px 1fr;gap:22px;align-items:start}
+  .thermoCard{display:grid;grid-template-columns:150px 1fr;gap:30px;align-items:start;padding:28px}
+  @media(max-width:640px){.thermoCard{grid-template-columns:1fr}.thermo svg{margin:0 auto;width:110px}}
+  .moneyHead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px}
+  .subhead{font:600 20px/1.2 var(--serif);margin:22px 0 4px}
+  .ledger{margin-top:10px}
+  .ledger th{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-soft);text-align:left;padding:6px 0;border-bottom:2px solid var(--line)}
+  .ledger th.amt,.ledger td.amt{text-align:right;white-space:nowrap}
+  .ledger td{padding:10px 8px 10px 0;vertical-align:top}
+  .ledger td.ic{font-size:20px;width:34px}
+  .ledger td.fund,.ledger th.fundh{padding-left:22px}
+  .ledger th.amt{padding-right:0}
+  .ledger .nm{font-weight:600}
+  .ledger .dt{font-size:13px;color:var(--ink-soft)}
+  .ledger td.fund{width:34%;min-width:150px}
+  .mini{height:8px;background:#efe8dc;border-radius:999px;overflow:hidden;margin:6px 0 4px}
+  .mini i{display:block;height:100%;background:var(--teal);border-radius:999px}
+  .ledger tr.next .mini i{background:var(--red)}
+  .ledger .st{font-size:12px;color:var(--ink-soft)}
+  .ledger tr.done .st{color:var(--teal);font-weight:600}
+  .ledger tr.next .st{color:var(--red);font-weight:600}
+  .ledger tr.total td{border-top:2px solid var(--line);font-weight:700;padding-top:12px}
+  @media(max-width:640px){.ledger td.fund{min-width:110px;width:auto}}
+  .gifts{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+  .gifts div{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:14px}
+  .gifts b{color:var(--red);font:600 18px var(--serif);margin-right:6px}
+  .countBand{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:18px;background:var(--ink);color:#fff;border-radius:18px;padding:22px 28px;margin-top:4px}
+  .cbLabel{font-size:13px;letter-spacing:.12em;text-transform:uppercase;opacity:.8;margin-bottom:6px}
+  .countBand .countdown{gap:26px}
+  .countBand .countdown b{font-size:46px;color:#fff}
+  .countBand .countdown .small{color:#cdd3ea}
+  .cbSide{text-align:right;color:#cdd3ea;font-size:15px}
+  .cbSide .btn.ghost{color:#fff;border-color:#fff}
+  @media(max-width:640px){.cbSide{text-align:left}.countBand .countdown b{font-size:34px}}
   .thermo svg{width:130px;height:auto;display:block}
   .pctBig{font-weight:600;color:var(--red);margin:6px 0 14px}
   .milestones{list-style:none;margin:0;padding:0;font-size:14px}
@@ -235,29 +275,43 @@ const TRIP = {
 </header>
 
 <main class="wrap">
+  <section class="countBand">
+    <div>
+      <div class="cbLabel">Countdown to takeoff ✈️</div>
+      <div class="countdown" id="countdown"></div>
+    </div>
+    <div class="cbSide">
+      <div id="departLine"></div>
+      <div class="btns" id="igBtn"></div>
+    </div>
+  </section>
+
   <section class="rotator" id="rotator" aria-roledescription="carousel" aria-label="Photos of Seoul">
     <div class="slides" id="slides"></div>
     <button class="rotBtn prev" id="rotPrev" aria-label="Previous photo">‹</button>
     <button class="rotBtn next" id="rotNext" aria-label="Next photo">›</button>
     <div class="rotCap"><div id="rotText"></div><div class="dots" id="rotDots"></div></div>
   </section>
-  <section class="grid2">
+
+  <section>
     <div class="card thermoCard">
       <div class="thermo" id="thermo"></div>
       <div>
-        <div class="small">Raised so far</div>
-        <div><span class="bigmoney" id="raised"></span> <span class="of" id="goal"></span></div>
-        <div class="pctBig" id="pct"></div>
-        <ul class="milestones" id="milestones"></ul>
-        <div class="btns" id="donateBtns"></div>
-        <p class="small" id="noLinks" hidden>Donation links coming soon!</p>
+        <div class="moneyHead">
+          <div>
+            <div class="small">Raised so far</div>
+            <div><span class="bigmoney" id="raised"></span> <span class="of" id="goal"></span></div>
+            <div class="pctBig" id="pct"></div>
+          </div>
+          <div class="btns" id="donateBtns"></div>
+        </div>
+        <p class="small" id="noLinks" hidden>To give, reply to the message you got from Uncle Voz and he'll send the details.</p>
+        <h3 class="subhead">Where every dollar goes</h3>
+        <p class="small">Donations fill the list from the top down: flights first, then the Airbnb, and so on.</p>
+        <table class="ledger" id="ledger"></table>
+        <h3 class="subhead">What your gift covers</h3>
+        <div class="gifts" id="gifts"></div>
       </div>
-    </div>
-    <div class="card">
-      <div class="small">Countdown to takeoff</div>
-      <div class="countdown" id="countdown"></div>
-      <p class="small" style="margin-top:16px">Follow the whole journey, from prep to reflections.</p>
-      <div class="btns" id="igBtn"></div>
     </div>
   </section>
 
@@ -298,11 +352,7 @@ const TRIP = {
     <div id="updates"></div>
   </section>
 
-  <section class="grid2">
-    <div class="card">
-      <h2 style="font-size:24px">Where the money goes</h2>
-      <table id="budget"></table>
-    </div>
+  <section>
     <div class="card" id="wallCard">
       <h2 style="font-size:24px">Supporters</h2>
       <div class="wall" id="wall"></div>
@@ -405,14 +455,20 @@ requestAnimationFrame(() => setTimeout(() => {
   const m = document.getElementById("mercury"), h = Math.max(0, pct / 100 * tubeH);
   m.setAttribute("y", tubeBot - h + 10); m.setAttribute("height", h);
 }, 150));
-// milestones: each budget line "unlocks" as the total grows
-let cum = 0, nextMarked = false;
-$("milestones").innerHTML = TRIP.budget.map(b => {
-  cum += Number(b.amount);
-  const done = TRIP.raised >= cum, next = !done && !nextMarked; if (next) nextMarked = true;
-  const label = b.item.split(",")[0].split(" (")[0];
-  return `<li class="${done ? "done" : next ? "next" : ""}"><span>${done ? "✅" : next ? "👉" : "⬜"} ${esc(label)}</span><span>${done ? "covered" : next ? money(cum - TRIP.raised) + " to go" : money(cum)}</span></li>`;
-}).join("");
+// ledger: donations fill budget lines from the top down
+let before = 0, nextMarked = false;
+$("ledger").innerHTML = `<tr><th></th><th>Item</th><th class="amt">Cost</th><th class="fundh">Funded</th></tr>` + TRIP.budget.map(b => {
+  const amt = Number(b.amount), got = Math.max(0, Math.min(amt, TRIP.raised - before)); before += amt;
+  const done = got >= amt, next = !done && !nextMarked; if (next) nextMarked = true;
+  const st = done ? "✓ Fully funded" : got > 0 ? `${money(got)} of ${money(amt)} · ${money(amt - got)} to go` : next ? `Next up · ${money(amt)} to go` : "Not yet funded";
+  return `<tr class="${done ? "done" : next || got > 0 ? "next" : ""}">
+    <td class="ic">${esc(b.icon || "•")}</td>
+    <td><div class="nm">${esc(b.item)}</div><div class="dt">${esc(b.detail || "")}</div></td>
+    <td class="amt">${money(amt)}</td>
+    <td class="fund"><div class="mini"><i style="width:${Math.round(got / amt * 100)}%"></i></div><div class="st">${st}</div></td>
+  </tr>`;
+}).join("") + `<tr class="total"><td></td><td>Total goal</td><td class="amt">${money(goal)}</td><td class="st">${money(TRIP.raised)} raised · ${pct}%</td></tr>`;
+$("gifts").innerHTML = (TRIP.giftExamples || []).map(g => `<div><b>${money(g.amount)}</b>${esc(g.text)}</div>`).join("");
 
 const labels = {venmo:"Venmo", paypal:"PayPal", cashapp:"Cash App", gofundme:"GoFundMe"};
 let anyLink = false;
@@ -426,21 +482,18 @@ if (TRIP.instagram) $("igBtn").innerHTML = `<a class="btn ghost" href="${esc(TRI
 // countdown
 function tick(){
   const ms = new Date(TRIP.departDate + "T00:00:00") - new Date();
-  if (ms <= 0) { $("countdown").innerHTML = `<div><b>🛫</b>I'm on my way!</div>`; return; }
-  const d = Math.floor(ms/864e5), h = Math.floor(ms/36e5)%24, m = Math.floor(ms/6e4)%60;
-  $("countdown").innerHTML = [[d,"days"],[h,"hours"],[m,"min"]].map(([v,l]) => `<div><b>${v}</b><span class="small">${l}</span></div>`).join("");
+  if (ms <= 0) { $("countdown").innerHTML = `<div><b>🛫</b><span class="small">I'm on my way!</span></div>`; return; }
+  const d = Math.floor(ms/864e5), h = Math.floor(ms/36e5)%24, m = Math.floor(ms/6e4)%60, s = Math.floor(ms/1e3)%60;
+  $("countdown").innerHTML = [[d,"days"],[h,"hours"],[m,"min"],[s,"sec"]].map(([v,l]) => `<div><b>${v}</b><span class="small">${l}</span></div>`).join("");
 }
-tick(); setInterval(tick, 30000);
+tick(); setInterval(tick, 1000);
+$("departLine").textContent = "Wheels up " + fmtDate(TRIP.departDate) + " · Follow the whole journey";
 
 // story, plan, perks
 $("story").innerHTML = TRIP.story.map(p => `<p>${esc(p)}</p>`).join("");
 $("plan").innerHTML = TRIP.plan.map(p => `<div class="card"><div class="phase">${esc(p.phase)}</div><h3>${esc(p.title)}</h3><ul>${p.items.map(i=>`<li>${esc(i)}</li>`).join("")}</ul></div>`).join("");
 $("perks").innerHTML = TRIP.perks.map(p => `<div class="card"><div class="min">${money(p.min)}+</div><h3>${esc(p.title)}</h3><p class="small" style="margin:6px 0 0">${esc(p.text)}</p></div>`).join("");
 $("perkNote").textContent = TRIP.perkNote;
-
-// budget
-$("budget").innerHTML = TRIP.budget.map(b => `<tr><td>${esc(b.item)}</td><td class="amt">${money(b.amount)}</td></tr>`).join("")
-  + `<tr class="total"><td>Goal</td><td class="amt">${money(goal)}</td></tr>`;
 
 // supporters
 if (TRIP.supporters.length) $("wall").innerHTML = TRIP.supporters.map(s => `<span class="chip">💌 ${esc(s)}</span>`).join("");
