@@ -5,8 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Seoul or Bust</title>
 <meta name="description" content="Help me get to Seoul: 10 days of K-pop, markets, food, palaces and reflections.">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/fraunces@5/600.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/600.css">
@@ -133,7 +131,15 @@ const TRIP = {
   .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px}
   .grid2{display:grid;grid-template-columns:1.3fr 1fr;gap:24px}
   @media(max-width:760px){.grid2{grid-template-columns:1fr}.hero .hangul{font-size:110px}}
-  .bigmoney{font:600 40px/1 var(--serif)}
+  .bigmoney{font:600 52px/1 var(--serif)}
+  .thermoCard{display:grid;grid-template-columns:130px 1fr;gap:22px;align-items:start}
+  .thermo svg{width:130px;height:auto;display:block}
+  .pctBig{font-weight:600;color:var(--red);margin:6px 0 14px}
+  .milestones{list-style:none;margin:0;padding:0;font-size:14px}
+  .milestones li{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dashed var(--line);color:var(--ink-soft)}
+  .milestones li.done{color:var(--teal);font-weight:600}
+  .milestones li.next{color:var(--ink);font-weight:600}
+  #mercury{transition:y 1.6s ease, height 1.6s ease}
   .of{color:var(--ink-soft)}
   .bar{height:14px;background:#efe8dc;border-radius:999px;overflow:hidden;margin:16px 0 8px}
   .fill{height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--gold));border-radius:999px;transition:width 1.2s ease}
@@ -172,13 +178,22 @@ const TRIP = {
   .update h3{font:600 21px/1.25 var(--serif);margin:0 0 6px}
   .update img{max-width:100%;border-radius:12px;margin-top:10px}
   .wall{display:flex;flex-wrap:wrap;gap:8px}
-  .map{height:380px;border-radius:16px;border:1px solid var(--line);overflow:hidden;background:#dfe9ef}
-  #seoulMap{height:460px}
+  .map{border-radius:16px;border:1px solid var(--line);overflow:hidden;background:#bfe3ea}
+  .map svg{display:block;width:100%;height:auto}
+  .map text{font-family:var(--sans)}
   .routeStats{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
   .legend{display:flex;flex-wrap:wrap;gap:14px;margin:0 0 12px;font-size:14px}
   .legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;background:var(--c)}
-  .leaflet-popup-content{font-family:var(--sans)}
-  .plane{font-size:22px;line-height:1}
+  .seoulWrap{display:grid;grid-template-columns:1.6fr 1fr;gap:18px;align-items:start}
+  @media(max-width:760px){.seoulWrap{grid-template-columns:1fr}}
+  .placeList{list-style:none;margin:0;padding:0;max-height:460px;overflow:auto}
+  .placeList li{display:grid;grid-template-columns:30px 1fr;gap:10px;padding:8px 6px;border-radius:10px;cursor:pointer}
+  .placeList li.on,.placeList li:hover{background:#fff}
+  .placeList .num{width:26px;height:26px;border-radius:50%;color:#fff;font:600 13px/26px var(--sans);text-align:center}
+  .placeList b{display:block;font-size:15px}
+  .placeList span.small{display:block}
+  .pin{cursor:pointer;transition:transform .2s}
+  .pin.on circle{stroke:#1b2340;stroke-width:3}
   footer{padding:40px 0 60px;text-align:center;color:var(--ink-soft);font-size:14px}
 </style>
 </head>
@@ -198,13 +213,16 @@ const TRIP = {
 
 <main class="wrap">
   <section class="grid2">
-    <div class="card">
-      <div class="small">Raised so far</div>
-      <div><span class="bigmoney" id="raised"></span> <span class="of" id="goal"></span></div>
-      <div class="bar"><div class="fill" id="fill"></div></div>
-      <div class="small" id="pct"></div>
-      <div class="btns" id="donateBtns"></div>
-      <p class="small" id="noLinks" hidden>Donation links coming soon!</p>
+    <div class="card thermoCard">
+      <div class="thermo" id="thermo"></div>
+      <div>
+        <div class="small">Raised so far</div>
+        <div><span class="bigmoney" id="raised"></span> <span class="of" id="goal"></span></div>
+        <div class="pctBig" id="pct"></div>
+        <ul class="milestones" id="milestones"></ul>
+        <div class="btns" id="donateBtns"></div>
+        <p class="small" id="noLinks" hidden>Donation links coming soon!</p>
+      </div>
     </div>
     <div class="card">
       <div class="small">Countdown to takeoff</div>
@@ -233,7 +251,10 @@ const TRIP = {
   <section>
     <h2>Where I'm headed in Seoul</h2>
     <div class="legend" id="legend"></div>
-    <div class="map" id="seoulMap"></div>
+    <div class="seoulWrap">
+      <div class="map" id="seoulMap"></div>
+      <ol class="placeList" id="placeList"></ol>
+    </div>
   </section>
 
   <section>
@@ -322,7 +343,35 @@ const pct = goal ? Math.min(100, Math.round(TRIP.raised / goal * 100)) : 0;
 $("raised").textContent = money(TRIP.raised);
 $("goal").textContent = "of " + money(goal);
 $("pct").textContent = pct + "% funded · " + money(Math.max(0, goal - TRIP.raised)) + " to go";
-requestAnimationFrame(() => setTimeout(() => $("fill").style.width = pct + "%", 100));
+// thermometer
+const tubeTop = 24, tubeBot = 330, tubeH = tubeBot - tubeTop;
+const ticks = [0, .25, .5, .75, 1].map(f => {
+  const y = tubeBot - f * tubeH;
+  return `<line x1="84" x2="96" y1="${y}" y2="${y}" stroke="#1b2340" stroke-width="2"/><text x="100" y="${y + 4}" font-size="11" fill="#4a5275">${money(Math.round(goal * f / 100) * 100)}</text>`;
+}).join("");
+$("thermo").innerHTML = `
+<svg viewBox="0 0 150 410" role="img" aria-label="${pct}% of the goal raised">
+  <rect x="44" y="14" width="40" height="330" rx="20" fill="#fff" stroke="#1b2340" stroke-width="3"/>
+  <rect id="mercury" x="54" y="${tubeBot}" width="20" height="0" rx="10" fill="#c8372d"/>
+  <rect x="54" y="300" width="20" height="50" fill="#c8372d"/>
+  <circle cx="64" cy="364" r="36" fill="#c8372d" stroke="#1b2340" stroke-width="3"/>
+  <circle cx="54" cy="354" r="9" fill="#fff" opacity=".45"/>
+  <text x="64" y="370" font-size="17" font-weight="700" fill="#fff" text-anchor="middle">${pct}%</text>
+  ${ticks}
+  <text x="64" y="10" font-size="11" fill="#4a5275" text-anchor="middle" dy="-1">GOAL</text>
+</svg>`;
+requestAnimationFrame(() => setTimeout(() => {
+  const m = document.getElementById("mercury"), h = Math.max(0, pct / 100 * tubeH);
+  m.setAttribute("y", tubeBot - h + 10); m.setAttribute("height", h);
+}, 150));
+// milestones: each budget line "unlocks" as the total grows
+let cum = 0, nextMarked = false;
+$("milestones").innerHTML = TRIP.budget.map(b => {
+  cum += Number(b.amount);
+  const done = TRIP.raised >= cum, next = !done && !nextMarked; if (next) nextMarked = true;
+  const label = b.item.split(",")[0].split(" (")[0];
+  return `<li class="${done ? "done" : next ? "next" : ""}"><span>${done ? "✅" : next ? "👉" : "⬜"} ${esc(label)}</span><span>${done ? "covered" : next ? money(cum - TRIP.raised) + " to go" : money(cum)}</span></li>`;
+}).join("");
 
 const labels = {venmo:"Venmo", paypal:"PayPal", cashapp:"Cash App", gofundme:"GoFundMe"};
 let anyLink = false;
@@ -401,34 +450,97 @@ function greatCircle(a, b, n = 128){
 function renderMaps(){
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-  if (!window.L) { document.querySelectorAll(".map").forEach(m => m.innerHTML = '<p class="small" style="padding:20px">Map could not load.</p>'); return; }
-  const tiles = () => L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
-    { attribution: '&copy; OpenStreetMap contributors &copy; CARTO', subdomains: "abcd", maxZoom: 19 });
+  const colors = { "Palace":"#e0a526", "Market":"#c8372d", "K-pop":"#d6458f", "Food & culture":"#1f7a6d", "Views":"#1b2340" };
 
-  // Route map
-  const { pts, km } = greatCircle(TRIP.from, TRIP.to);
-  const rm = L.map("routeMap", { scrollWheelZoom: false, worldCopyJump: false });
-  tiles().addTo(rm);
-  L.polyline(pts, { color: "#c8372d", weight: 3, dashArray: "8 8" }).addTo(rm);
-  const end = pts[pts.length-1], start = pts[0];
-  L.circleMarker(start, { radius: 8, color: "#1b2340", fillColor: "#1f7a6d", fillOpacity: 1 }).addTo(rm).bindTooltip(TRIP.from.name, { permanent: true, direction: "right" });
-  L.circleMarker(end, { radius: 8, color: "#1b2340", fillColor: "#c8372d", fillOpacity: 1 }).addTo(rm).bindTooltip(TRIP.to.name, { permanent: true, direction: "left" });
-  const mid = pts[Math.floor(pts.length/2)];
-  L.marker(mid, { icon: L.divIcon({ className: "plane", html: "✈️", iconSize: [24,24] }) }).addTo(rm);
-  rm.fitBounds(L.latLngBounds(pts), { padding: [30,30] });
+  // ---- Cartoon route map: Pacific-centered, Seoul on the left, Tampa on the right ----
+  const { km } = greatCircle(TRIP.from, TRIP.to);
   const mi = Math.round(km * 0.621371);
+  const route = "M780 292 C 720 40, 360 0, 222 206";
+  $("routeMap").innerHTML = `
+  <svg viewBox="0 0 900 380" role="img" aria-label="Cartoon map of the flight from ${esc(TRIP.from.name)} to ${esc(TRIP.to.name)}">
+    <defs>
+      <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cdeef2"/><stop offset="1" stop-color="#9fd6e0"/></linearGradient>
+      <pattern id="waves" width="60" height="30" patternUnits="userSpaceOnUse"><path d="M5 18 q7-7 14 0 t14 0" fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/></pattern>
+    </defs>
+    <rect width="900" height="380" fill="url(#sea)"/>
+    <rect width="900" height="380" fill="url(#waves)"/>
+    <!-- Asia -->
+    <path d="M0 40 C60 20 150 30 200 60 C240 85 250 120 232 150 C226 165 238 178 232 196 C228 226 214 248 204 236 C196 220 200 200 190 186 C170 176 160 210 150 240 C130 290 70 330 0 340 Z" fill="#f6e7c8" stroke="#1b2340" stroke-width="3" stroke-linejoin="round"/>
+    <!-- Japan -->
+    <path d="M262 150 C278 160 286 186 276 214 C268 232 252 246 244 240 C256 222 262 200 256 180 C254 166 254 156 262 150 Z" fill="#f6e7c8" stroke="#1b2340" stroke-width="3" stroke-linejoin="round"/>
+    <!-- Alaska + North America -->
+    <path d="M560 70 C600 40 660 36 700 50 C760 30 840 30 900 40 L900 380 L820 380 C812 350 800 320 790 300 C784 316 772 330 766 320 C760 300 744 296 720 290 C690 284 668 250 660 210 C652 170 640 140 610 120 C590 112 570 108 555 96 C548 88 550 78 560 70 Z" fill="#f6e7c8" stroke="#1b2340" stroke-width="3" stroke-linejoin="round"/>
+    <!-- clouds -->
+    <g fill="#fff" opacity=".9"><ellipse cx="470" cy="250" rx="46" ry="16"/><ellipse cx="495" cy="240" rx="26" ry="16"/><ellipse cx="120" cy="90" rx="34" ry="12"/><ellipse cx="610" cy="300" rx="38" ry="12"/></g>
+    <text x="440" y="320" font-size="20" font-style="italic" fill="#1f5f6b" text-anchor="middle">Pacific Ocean</text>
+    <text x="90" y="150" font-size="15" fill="#8a6d3b" text-anchor="middle" font-weight="600">ASIA</text>
+    <text x="800" y="140" font-size="15" fill="#8a6d3b" text-anchor="middle" font-weight="600">NORTH AMERICA</text>
+    <!-- route -->
+    <path id="flight" d="${route}" fill="none" stroke="#c8372d" stroke-width="4" stroke-dasharray="10 9" stroke-linecap="round"/>
+    <g>
+      <path d="M14 0 L-6 -4 L-10 -14 L-14 -14 L-10 -3 L-14 -2 L-16 -7 L-19 -7 L-17 0 L-19 7 L-16 7 L-14 2 L-10 3 L-14 14 L-10 14 L-6 4 Z" fill="#1b2340"/>
+      <animateMotion dur="9s" repeatCount="indefinite" rotate="auto"><mpath href="#flight"/></animateMotion>
+    </g>
+    <!-- pins -->
+    <g transform="translate(222 206)"><circle r="11" fill="#c8372d" stroke="#fff" stroke-width="3"/><text x="-24" y="8" font-size="19" font-weight="700" fill="#1b2340" text-anchor="end">Seoul 서울</text></g>
+    <g transform="translate(780 292)"><circle r="11" fill="#1f7a6d" stroke="#fff" stroke-width="3"/><text x="0" y="-20" font-size="19" font-weight="700" fill="#1b2340" text-anchor="end" dx="-14">Tampa</text></g>
+    <g transform="translate(470 150)"><rect x="-92" y="-18" width="184" height="34" rx="17" fill="#fff" stroke="#1b2340" stroke-width="2"/><text y="5" font-size="15" font-weight="600" fill="#1b2340" text-anchor="middle">≈ ${mi.toLocaleString()} miles</text></g>
+  </svg>`;
   $("routeStats").innerHTML = `<span class="chip">📏 About ${mi.toLocaleString()} miles as the crow flies</span><span class="chip">🕐 Seoul is 13 hours ahead of Tampa in summer</span><span class="chip">🧳 Usually one connection on the way</span>`;
 
-  // Seoul map
-  const colors = { "Palace":"#e0a526", "Market":"#c8372d", "K-pop":"#d6458f", "Food & culture":"#1f7a6d", "Views":"#1b2340" };
-  const sm = L.map("seoulMap", { scrollWheelZoom: false });
-  tiles().addTo(sm);
-  const group = L.featureGroup(TRIP.places.map(p =>
-    L.circleMarker([p.lat, p.lng], { radius: 9, color: "#fff", weight: 2, fillColor: colors[p.type] || "#1b2340", fillOpacity: .95 })
-      .bindPopup(`<b>${esc(p.name)}</b><br><span class="small">${esc(p.type)}</span><br>${esc(p.note||"")}`)
-  )).addTo(sm);
-  sm.fitBounds(group.getBounds(), { padding: [30,30] });
-  const used = [...new Set(TRIP.places.map(p => p.type))];
+  // ---- Cartoon Seoul map with numbered pins ----
+  const P = TRIP.places;
+  const lats = P.map(p => p.lat), lngs = P.map(p => p.lng);
+  const pad = 0.012, k = Math.cos(37.55 * Math.PI/180);
+  const minLat = Math.min(...lats) - pad, maxLat = Math.max(...lats) + pad*1.6;
+  const minLng = Math.min(...lngs) - pad/k, maxLng = Math.max(...lngs) + pad/k;
+  const W = 900, H = 560; // cartoon: stretched north-south so the busy center spreads out
+  const X = lng => (lng - minLng) / (maxLng - minLng) * W;
+  const Y = lat => (maxLat - lat) / (maxLat - minLat) * H;
+  const river = [[37.560,126.84],[37.548,126.88],[37.536,126.91],[37.524,126.94],[37.517,126.97],[37.514,127.00],[37.522,127.03],[37.530,127.06],[37.527,127.09],[37.520,127.11],[37.528,127.13],[37.545,127.17],[37.56,127.20]]
+    .map(([a,b]) => [X(b), Y(a)]);
+  const riverD = "M" + river.map(p => p.map(v => v.toFixed(1)).join(" ")).join(" L");
+  const tower = P.find(p => /tower/i.test(p.name)) || { lat: 37.5512, lng: 126.9882 };
+  const tx = X(tower.lng), ty = Y(tower.lat);
+  $("seoulMap").innerHTML = `
+  <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Cartoon map of places to visit in Seoul">
+    <rect width="${W}" height="${H}" fill="#f6efdf"/>
+    <g fill="#d8ead0" stroke="#9cc28d" stroke-width="2">
+      <path d="M0 0 H${W} V${H*0.12} C${W*0.75} ${H*0.2} ${W*0.55} ${H*0.08} ${W*0.4} ${H*0.16} C${W*0.25} ${H*0.22} ${W*0.12} ${H*0.1} 0 ${H*0.18} Z"/>
+      <ellipse cx="${tx}" cy="${ty}" rx="${W*0.05}" ry="${H*0.09}"/>
+    </g>
+    <text x="${tx}" y="${ty + H*0.09 + 18}" font-size="14" fill="#5c8a4e" text-anchor="middle" font-weight="600">Namsan</text>
+    <text x="${W*0.5}" y="${H*0.07}" font-size="18" fill="#5c8a4e" text-anchor="middle" font-weight="600">▲ Bukhansan mountains</text>
+    <path d="${riverD}" fill="none" stroke="#8fcfe0" stroke-width="${Math.max(26, H*0.07)}" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="${riverD}" fill="none" stroke="#ffffff" stroke-opacity=".6" stroke-width="2" stroke-dasharray="14 14"/>
+    <text x="${W*0.36}" y="${Y(37.524) - 26}" font-size="20" font-style="italic" fill="#2b7a90" text-anchor="middle">Han River 한강</text>
+    <g fill="none" stroke="#e3d6bb" stroke-width="5" stroke-linecap="round">
+      <path d="M${W*0.05} ${H*0.34} C${W*0.3} ${H*0.3} ${W*0.6} ${H*0.38} ${W*0.95} ${H*0.3}"/>
+      <path d="M${W*0.35} ${H*0.15} C${W*0.37} ${H*0.4} ${W*0.33} ${H*0.6} ${W*0.36} ${H*0.95}"/>
+      <path d="M${W*0.62} ${H*0.2} C${W*0.6} ${H*0.5} ${W*0.68} ${H*0.7} ${W*0.7} ${H*0.98}"/>
+    </g>
+    ${P.map((p,i) => `
+      <g class="pin" data-i="${i}" transform="translate(${X(p.lng).toFixed(1)} ${Y(p.lat).toFixed(1)}) scale(1.6)">
+        <path d="M0 0 C-12 -14 -14 -20 -14 -26 A14 14 0 1 1 14 -26 C14 -20 12 -14 0 0 Z" fill="${colors[p.type]||'#1b2340'}" stroke="#fff" stroke-width="2.5"/>
+        <circle cy="-26" r="9" fill="#fff" stroke="none"/>
+        <text y="-21.5" font-size="12" font-weight="700" text-anchor="middle" fill="#1b2340">${i+1}</text>
+        <title>${esc(p.name)}</title>
+      </g>`).join("")}
+  </svg>`;
+  $("placeList").innerHTML = P.map((p,i) => `
+    <li data-i="${i}"><span class="num" style="background:${colors[p.type]||'#1b2340'}">${i+1}</span>
+      <div><b>${esc(p.name)}</b><span class="small">${esc(p.type)} · ${esc(p.note||"")}</span></div></li>`).join("");
+  const pick = i => {
+    document.querySelectorAll("#seoulMap .pin").forEach(g => {
+      const on = g.dataset.i == i; g.classList.toggle("on", on);
+      if (on) g.parentNode.appendChild(g);
+      g.querySelector("path").setAttribute("stroke", on ? "#1b2340" : "#fff");
+    });
+    document.querySelectorAll("#placeList li").forEach(li => li.classList.toggle("on", li.dataset.i == i));
+    const li = document.querySelector(`#placeList li[data-i="${i}"]`); if (li) li.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  };
+  document.querySelectorAll("#seoulMap .pin, #placeList li").forEach(el => el.addEventListener("click", () => pick(el.dataset.i)));
+  const used = [...new Set(P.map(p => p.type))];
   $("legend").innerHTML = used.map(t => `<span style="--c:${colors[t]||'#1b2340'}">${esc(t)}</span>`).join("");
 }
 </script>
