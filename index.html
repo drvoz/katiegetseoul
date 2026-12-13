@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seoul or Bust</title>
+<meta name="description" content="Help me get to Seoul: 10 days of K-pop, markets, food, palaces and reflections.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/fraunces@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/600.css">
+<script>
+/* =====================================================================
+   ✏️  EDIT EVERYTHING IN THIS BLOCK. You never need to touch the rest.
+   On GitHub: open index.html → pencil icon → change → "Commit changes".
+   The live page updates in about a minute.
+   ===================================================================== */
+// Updates, money raised, links and supporters come from this Google Sheet
+// (tabs "Updates" and "Settings"). Anything filled in there overrides this block.
+const SHEET_ID = "1M5o__KZHyQKoAQyLWwf44hhV9tZ9RUcdclsQbw8JpsU";
+
+const TRIP = {
+  name: "Kate",                            // your first name
+  headline: "Seoul or Bust",
+  departDate: "2027-05-28",                // YYYY-MM-DD, used for the countdown
+  returnDate: "2027-06-07",
+  tagline: "10 days in Seoul: concerts, night markets, street food, palaces, and figuring out who I am a little farther from home.",
+
+  story: [
+    "I've wanted to see Seoul for years: the music, the food, the history, and the energy of a city that never seems to sleep. This spring my travel buddy and I are finally going for 10 days, and we're saving every dollar we can.",
+    "If you can chip in, you're not just helping with a plane ticket. You're coming along. I'll post the whole journey here and on Instagram, from packing and outfits to every market, palace and concert, and I'll write honest reflections on what it was like.",
+    "Every supporter gets something back from Seoul. Thank you for being part of this."
+  ],
+
+  // Money: update "raised" whenever donations come in
+  raised: 0,
+  // Budget lines (the goal is the total). Replace the example amounts with your real numbers.
+  budget: [
+    { item: "Round-trip flights, 2 travelers ($1,400 each)", amount: 2800 },
+    { item: "Airbnb in Seoul", amount: 1000 },
+    { item: "Food and street snacks, 2 people × 10 days", amount: 700 },
+    { item: "K-pop concert tickets ×2", amount: 400 },
+    { item: "Subway, T-money cards, airport rail", amount: 150 },
+    { item: "Palaces, hanbok rental, museums", amount: 100 },
+    { item: "Postcards, souvenirs and shipping for supporters", amount: 150 },
+    { item: "Travel insurance, eSIMs, emergency cushion", amount: 300 }
+  ],
+
+  // Donation links. Leave a link as "" to hide that button.
+  donate: {
+    venmo:   "",   // e.g. "https://venmo.com/u/yourhandle"
+    paypal:  "",   // e.g. "https://paypal.me/yourhandle"
+    cashapp: "",   // e.g. "https://cash.app/$yourhandle"
+    gofundme:""    // e.g. "https://gofund.me/xxxx"
+  },
+
+  instagram: "",   // e.g. "https://instagram.com/yourhandle"
+
+  // Thank-you perks
+  perks: [
+    { min: 10, title: "Postcard from Seoul", text: "A handwritten postcard, mailed from Korea." },
+    { min: 25, title: "Postcard + mini souvenir", text: "A postcard plus a small treat from a Seoul market." },
+    { min: 50, title: "The fan package", text: "Postcard, souvenir, and a shout-out in my trip reflections." }
+  ],
+  perkNote: "After you give, send me a message with your mailing address so I know where to mail your postcard.",
+
+  // The plan, grouped by phase
+  plan: [
+    { phase: "Before", title: "Travel prep", items: ["Packing lists and carry-on strategy", "Outfit planning for concerts, palaces and markets", "Travel accessories that actually earn their space", "Learning some Hangul and survival phrases"] },
+    { phase: "In Seoul", title: "The 10 days", items: ["K-pop: concert night and the fan scene", "Markets: Gwangjang, Myeongdong, Namdaemun", "Food: street snacks, Korean BBQ, café culture", "Palaces: Gyeongbokgung and Changdeokgung, maybe in hanbok"] },
+    { phase: "After", title: "Reflections", items: ["Daily notes I'll write on my phone while traveling", "What surprised me, what changed me", "Postcards and souvenirs mailed to supporters"] }
+  ],
+
+  // The flight route
+  from: { name: "Tampa (TPA)", lat: 27.9755, lng: -82.5332 },
+  to:   { name: "Seoul Incheon (ICN)", lat: 37.4602, lng: 126.4407 },
+
+  // Places on the Seoul map. type: "Palace", "Market", "K-pop", "Food & culture", "Views"
+  places: [
+    { name: "Gyeongbokgung Palace", type: "Palace", lat: 37.5796, lng: 126.9770, note: "The grand royal palace. Free entry if you wear hanbok!" },
+    { name: "Changdeokgung Palace", type: "Palace", lat: 37.5794, lng: 126.9910, note: "Palace plus the famous Secret Garden" },
+    { name: "Bukchon Hanok Village", type: "Food & culture", lat: 37.5826, lng: 126.9830, note: "Traditional hanok houses on hillside lanes" },
+    { name: "Insadong", type: "Food & culture", lat: 37.5740, lng: 126.9850, note: "Tea houses, crafts and souvenirs" },
+    { name: "Gwangjang Market", type: "Market", lat: 37.5701, lng: 126.9996, note: "Bindaetteok, mayak gimbap, street food heaven" },
+    { name: "Myeongdong", type: "Market", lat: 37.5636, lng: 126.9826, note: "Skincare shops and evening street-food stalls" },
+    { name: "Namdaemun Market", type: "Market", lat: 37.5592, lng: 126.9773, note: "Huge traditional market, great for souvenirs" },
+    { name: "Dongdaemun Design Plaza", type: "Food & culture", lat: 37.5665, lng: 127.0092, note: "Futuristic architecture and night markets nearby" },
+    { name: "Hongdae", type: "K-pop", lat: 37.5563, lng: 126.9236, note: "Street performers, buskers and dance covers" },
+    { name: "Olympic Park (KSPO Dome)", type: "K-pop", lat: 37.5195, lng: 127.1272, note: "A common big K-pop concert venue" },
+    { name: "N Seoul Tower", type: "Views", lat: 37.5512, lng: 126.9882, note: "Sunset over the whole city" },
+    { name: "Yeouido Hangang Park", type: "Views", lat: 37.5284, lng: 126.9340, note: "Picnic and ramyeon by the Han River" }
+  ],
+
+  // Updates: newest first. Copy one block, paste it at the TOP, and edit it.
+  // tag: "Prep", "Seoul", or "Reflection". image and link are optional.
+  updates: [
+    {
+      date: "2026-12-13",
+      tag: "Prep",
+      title: "It's official: I'm going to Seoul!",
+      text: "Dates are set for late May. Next up: watching flight prices and starting my packing list. Follow along on Instagram for outfit ideas.",
+      image: "",
+      link: ""
+    }
+  ],
+
+  // Supporters wall: add names only with their OK (or "Anonymous")
+  supporters: []
+};
+</script>
+<style>
+  :root{
+    --ink:#1b2340; --ink-soft:#4a5275; --paper:#fbf7f1; --card:#ffffff;
+    --red:#c8372d; --teal:#1f7a6d; --gold:#e0a526; --pink:#f3c6c9; --line:#e8e1d6;
+    --serif:"Fraunces", Georgia, serif; --sans:"Inter", system-ui, -apple-system, sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 var(--sans)}
+  a{color:var(--teal)}
+  .wrap{max-width:960px;margin:0 auto;padding:0 20px}
+  /* dancheong-inspired stripe */
+  .stripe{height:8px;background:linear-gradient(90deg,var(--red) 0 25%,var(--teal) 25% 50%,var(--gold) 50% 75%,var(--ink) 75%)}
+  header.hero{padding:56px 0 40px;position:relative;overflow:hidden}
+  .hero .hangul{position:absolute;right:-10px;top:10px;font:700 180px/1 var(--serif);color:var(--pink);opacity:.45;pointer-events:none;user-select:none}
+  .eyebrow{font-weight:600;letter-spacing:.14em;text-transform:uppercase;font-size:13px;color:var(--red)}
+  h1{font:600 clamp(40px,7vw,72px)/1.05 var(--serif);margin:8px 0 14px;position:relative}
+  .tagline{font-size:19px;color:var(--ink-soft);max-width:600px;position:relative}
+  .meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;position:relative}
+  .chip{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:14px}
+  section{padding:36px 0}
+  h2{font:600 30px/1.2 var(--serif);margin:0 0 18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px}
+  .grid2{display:grid;grid-template-columns:1.3fr 1fr;gap:24px}
+  @media(max-width:760px){.grid2{grid-template-columns:1fr}.hero .hangul{font-size:110px}}
+  .bigmoney{font:600 40px/1 var(--serif)}
+  .of{color:var(--ink-soft)}
+  .bar{height:14px;background:#efe8dc;border-radius:999px;overflow:hidden;margin:16px 0 8px}
+  .fill{height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--gold));border-radius:999px;transition:width 1.2s ease}
+  .small{font-size:14px;color:var(--ink-soft)}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+  .btn{display:inline-block;padding:11px 18px;border-radius:10px;font-weight:600;text-decoration:none;color:#fff;background:var(--red)}
+  .btn.alt{background:var(--ink)}
+  .btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}
+  .countdown{display:flex;gap:14px;margin-top:6px}
+  .countdown div{text-align:center}
+  .countdown b{display:block;font:600 34px/1 var(--serif)}
+  table{width:100%;border-collapse:collapse;font-size:15px}
+  td{padding:8px 0;border-bottom:1px solid var(--line)}
+  td.amt{text-align:right;font-variant-numeric:tabular-nums}
+  tr.total td{font-weight:600;border-bottom:none;padding-top:12px}
+  .story p{font-size:17px;margin:0 0 14px}
+  .plan{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  @media(max-width:760px){.plan{grid-template-columns:1fr}}
+  .plan .card{border-top:5px solid var(--teal)}
+  .plan .card:nth-child(2){border-top-color:var(--red)}
+  .plan .card:nth-child(3){border-top-color:var(--gold)}
+  .plan ul{padding-left:18px;margin:10px 0 0}
+  .plan li{margin-bottom:6px}
+  .phase{font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft)}
+  .plan h3,.perks h3{font:600 21px/1.2 var(--serif);margin:4px 0 0}
+  .perks{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}
+  .perks .min{font:600 26px/1 var(--serif);color:var(--red)}
+  .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+  .filters button{font:600 14px var(--sans);padding:7px 14px;border-radius:999px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+  .filters button.on{background:var(--ink);color:#fff}
+  .update{display:grid;grid-template-columns:110px 1fr;gap:18px;padding:20px 0;border-bottom:1px solid var(--line)}
+  @media(max-width:560px){.update{grid-template-columns:1fr;gap:6px}}
+  .update .date{font-size:14px;color:var(--ink-soft)}
+  .tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 10px;border-radius:999px;color:#fff;margin-bottom:6px}
+  .tag.Prep{background:var(--teal)} .tag.Seoul{background:var(--red)} .tag.Reflection{background:var(--gold);color:var(--ink)}
+  .update h3{font:600 21px/1.25 var(--serif);margin:0 0 6px}
+  .update img{max-width:100%;border-radius:12px;margin-top:10px}
+  .wall{display:flex;flex-wrap:wrap;gap:8px}
+  .map{height:380px;border-radius:16px;border:1px solid var(--line);overflow:hidden;background:#dfe9ef}
+  #seoulMap{height:460px}
+  .routeStats{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;margin:0 0 12px;font-size:14px}
+  .legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;background:var(--c)}
+  .leaflet-popup-content{font-family:var(--sans)}
+  .plane{font-size:22px;line-height:1}
+  footer{padding:40px 0 60px;text-align:center;color:var(--ink-soft);font-size:14px}
+</style>
+</head>
+<body>
+<div class="stripe"></div>
+<header class="hero wrap">
+  <div class="hangul" aria-hidden="true">서울</div>
+  <div class="eyebrow" id="byline"></div>
+  <h1 id="headline"></h1>
+  <p class="tagline" id="tagline"></p>
+  <div class="meta">
+    <span class="chip" id="dates"></span>
+    <span class="chip">📍 Seoul, South Korea</span>
+    <span class="chip" id="daysChip"></span>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="grid2">
+    <div class="card">
+      <div class="small">Raised so far</div>
+      <div><span class="bigmoney" id="raised"></span> <span class="of" id="goal"></span></div>
+      <div class="bar"><div class="fill" id="fill"></div></div>
+      <div class="small" id="pct"></div>
+      <div class="btns" id="donateBtns"></div>
+      <p class="small" id="noLinks" hidden>Donation links coming soon!</p>
+    </div>
+    <div class="card">
+      <div class="small">Countdown to takeoff</div>
+      <div class="countdown" id="countdown"></div>
+      <p class="small" style="margin-top:16px">Follow the whole journey, from prep to reflections.</p>
+      <div class="btns" id="igBtn"></div>
+    </div>
+  </section>
+
+  <section class="story">
+    <h2>Why Seoul</h2>
+    <div id="story"></div>
+  </section>
+
+  <section>
+    <h2>The plan</h2>
+    <div class="plan" id="plan"></div>
+  </section>
+
+  <section>
+    <h2>Tampa to Seoul</h2>
+    <div class="map" id="routeMap"></div>
+    <div class="routeStats" id="routeStats"></div>
+  </section>
+
+  <section>
+    <h2>Where I'm headed in Seoul</h2>
+    <div class="legend" id="legend"></div>
+    <div class="map" id="seoulMap"></div>
+  </section>
+
+  <section>
+    <h2>Thank-you postcards and souvenirs</h2>
+    <div class="perks" id="perks"></div>
+    <p class="small" id="perkNote" style="margin-top:14px"></p>
+  </section>
+
+  <section>
+    <h2>Trip updates</h2>
+    <div class="filters" id="filters"></div>
+    <div id="updates"></div>
+  </section>
+
+  <section class="grid2">
+    <div class="card">
+      <h2 style="font-size:24px">Where the money goes</h2>
+      <table id="budget"></table>
+    </div>
+    <div class="card" id="wallCard">
+      <h2 style="font-size:24px">Supporters</h2>
+      <div class="wall" id="wall"></div>
+    </div>
+  </section>
+</main>
+
+<footer>감사합니다 · Thank you for helping me get to Seoul.</footer>
+
+<script>
+// ---- Load live content from the Google Sheet (falls back to TRIP above) ----
+function parseCSV(text){
+  const rows = []; let row = [], f = "", q = false;
+  for (let i = 0; i < text.length; i++){
+    const c = text[i];
+    if (q){ if (c === '"'){ if (text[i+1] === '"'){ f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ","){ row.push(f); f = ""; }
+    else if (c === "\n"){ row.push(f); rows.push(row); row = []; f = ""; }
+    else if (c !== "\r") f += c;
+  }
+  if (f !== "" || row.length){ row.push(f); rows.push(row); }
+  return rows;
+}
+async function sheetTab(name){
+  const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(name)}&t=${Date.now()}`;
+  const r = await fetch(url); if (!r.ok) throw new Error(r.status);
+  return parseCSV(await r.text());
+}
+async function loadSheet(){
+  if (!SHEET_ID) return;
+  try {
+    const [ups, settings] = await Promise.all([sheetTab("Updates"), sheetTab("Settings")]);
+    const list = ups.slice(1).filter(r => (r[2]||"").trim()).map(r => ({
+      date: (r[0]||"").trim().slice(0,10), tag: (r[1]||"Prep").trim(), title: r[2].trim(),
+      text: (r[3]||"").trim(), image: (r[4]||"").trim(), link: (r[5]||"").trim()
+    })).sort((a,b) => b.date.localeCompare(a.date));
+    if (list.length) TRIP.updates = list;
+    const s = Object.fromEntries(settings.slice(1).map(r => [(r[0]||"").trim(), (r[1]||"").trim()]));
+    const n = parseFloat(String(s.raised||"").replace(/[$,]/g,""));
+    if (!isNaN(n)) TRIP.raised = n;
+    if (s.name) TRIP.name = s.name;
+    if (s.instagram) TRIP.instagram = s.instagram;
+    ["venmo","paypal","cashapp","gofundme"].forEach(k => { if (s[k]) TRIP.donate[k] = s[k]; });
+    if (s.supporters) TRIP.supporters = s.supporters.split(",").map(x => x.trim()).filter(Boolean);
+  } catch (e) { console.warn("Sheet not reachable, using built-in content", e); }
+}
+loadSheet().then(render);
+
+function render(){
+const $ = id => document.getElementById(id);
+const money = n => "$" + Number(n).toLocaleString("en-US");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmtDate = d => new Date(d + "T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
+
+document.title = TRIP.headline + " · " + TRIP.name;
+$("byline").textContent = TRIP.name + "'s trip fund";
+$("headline").textContent = TRIP.headline;
+$("tagline").textContent = TRIP.tagline;
+$("dates").textContent = "✈️ " + fmtDate(TRIP.departDate) + " to " + fmtDate(TRIP.returnDate);
+const tripDays = Math.round((new Date(TRIP.returnDate) - new Date(TRIP.departDate)) / 864e5);
+$("daysChip").textContent = "🗓️ " + tripDays + " days";
+
+// money
+const goal = TRIP.budget.reduce((s,b) => s + Number(b.amount), 0);
+const pct = goal ? Math.min(100, Math.round(TRIP.raised / goal * 100)) : 0;
+$("raised").textContent = money(TRIP.raised);
+$("goal").textContent = "of " + money(goal);
+$("pct").textContent = pct + "% funded · " + money(Math.max(0, goal - TRIP.raised)) + " to go";
+requestAnimationFrame(() => setTimeout(() => $("fill").style.width = pct + "%", 100));
+
+const labels = {venmo:"Venmo", paypal:"PayPal", cashapp:"Cash App", gofundme:"GoFundMe"};
+let anyLink = false;
+Object.entries(TRIP.donate).forEach(([k,url], i) => {
+  if (!url) return; anyLink = true;
+  $("donateBtns").insertAdjacentHTML("beforeend", `<a class="btn ${i%2?'alt':''}" href="${esc(url)}" target="_blank" rel="noopener">Give with ${labels[k]||k}</a>`);
+});
+$("noLinks").hidden = anyLink;
+if (TRIP.instagram) $("igBtn").innerHTML = `<a class="btn ghost" href="${esc(TRIP.instagram)}" target="_blank" rel="noopener">Follow on Instagram</a>`;
+
+// countdown
+function tick(){
+  const ms = new Date(TRIP.departDate + "T00:00:00") - new Date();
+  if (ms <= 0) { $("countdown").innerHTML = `<div><b>🛫</b>I'm on my way!</div>`; return; }
+  const d = Math.floor(ms/864e5), h = Math.floor(ms/36e5)%24, m = Math.floor(ms/6e4)%60;
+  $("countdown").innerHTML = [[d,"days"],[h,"hours"],[m,"min"]].map(([v,l]) => `<div><b>${v}</b><span class="small">${l}</span></div>`).join("");
+}
+tick(); setInterval(tick, 30000);
+
+// story, plan, perks
+$("story").innerHTML = TRIP.story.map(p => `<p>${esc(p)}</p>`).join("");
+$("plan").innerHTML = TRIP.plan.map(p => `<div class="card"><div class="phase">${esc(p.phase)}</div><h3>${esc(p.title)}</h3><ul>${p.items.map(i=>`<li>${esc(i)}</li>`).join("")}</ul></div>`).join("");
+$("perks").innerHTML = TRIP.perks.map(p => `<div class="card"><div class="min">${money(p.min)}+</div><h3>${esc(p.title)}</h3><p class="small" style="margin:6px 0 0">${esc(p.text)}</p></div>`).join("");
+$("perkNote").textContent = TRIP.perkNote;
+
+// budget
+$("budget").innerHTML = TRIP.budget.map(b => `<tr><td>${esc(b.item)}</td><td class="amt">${money(b.amount)}</td></tr>`).join("")
+  + `<tr class="total"><td>Goal</td><td class="amt">${money(goal)}</td></tr>`;
+
+// supporters
+if (TRIP.supporters.length) $("wall").innerHTML = TRIP.supporters.map(s => `<span class="chip">💌 ${esc(s)}</span>`).join("");
+else $("wall").innerHTML = `<p class="small">Be the first name here!</p>`;
+
+// updates with filters
+const tags = ["All", ...new Set(TRIP.updates.map(u => u.tag))];
+let current = "All";
+function renderUpdates(){
+  $("filters").innerHTML = tags.map(t => `<button class="${t===current?'on':''}" data-t="${esc(t)}">${esc(t)}</button>`).join("");
+  $("filters").querySelectorAll("button").forEach(b => b.onclick = () => { current = b.dataset.t; renderUpdates(); });
+  const list = TRIP.updates.filter(u => current === "All" || u.tag === current);
+  $("updates").innerHTML = list.map(u => `
+    <article class="update">
+      <div class="date">${fmtDate(u.date)}</div>
+      <div>
+        <span class="tag ${esc(u.tag)}">${esc(u.tag)}</span>
+        <h3>${esc(u.title)}</h3>
+        <div>${esc(u.text)}</div>
+        ${u.image ? `<img src="${esc(u.image)}" alt="${esc(u.title)}" loading="lazy">` : ""}
+        ${u.link ? `<p class="small"><a href="${esc(u.link)}" target="_blank" rel="noopener">See the post →</a></p>` : ""}
+      </div>
+    </article>`).join("") || `<p class="small">No updates in this category yet.</p>`;
+}
+renderUpdates();
+renderMaps();
+}
+
+// ---- Maps ----
+function greatCircle(a, b, n = 128){
+  const r = Math.PI/180, la1=a.lat*r, lo1=a.lng*r, la2=b.lat*r, lo2=b.lng*r;
+  const d = 2*Math.asin(Math.sqrt(Math.sin((la2-la1)/2)**2 + Math.cos(la1)*Math.cos(la2)*Math.sin((lo2-lo1)/2)**2));
+  const pts = [];
+  for (let i = 0; i <= n; i++){
+    const f = i/n, A = Math.sin((1-f)*d)/Math.sin(d), B = Math.sin(f*d)/Math.sin(d);
+    const x = A*Math.cos(la1)*Math.cos(lo1) + B*Math.cos(la2)*Math.cos(lo2);
+    const y = A*Math.cos(la1)*Math.sin(lo1) + B*Math.cos(la2)*Math.sin(lo2);
+    const z = A*Math.sin(la1) + B*Math.sin(la2);
+    pts.push([Math.atan2(z, Math.hypot(x,y))/r, Math.atan2(y,x)/r]);
+  }
+  // keep longitudes continuous so the line doesn't jump across the map
+  for (let i = 1; i < pts.length; i++){
+    while (pts[i][1] - pts[i-1][1] > 180) pts[i][1] -= 360;
+    while (pts[i][1] - pts[i-1][1] < -180) pts[i][1] += 360;
+  }
+  return { pts, km: d * 6371 };
+}
+function renderMaps(){
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  if (!window.L) { document.querySelectorAll(".map").forEach(m => m.innerHTML = '<p class="small" style="padding:20px">Map could not load.</p>'); return; }
+  const tiles = () => L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
+    { attribution: '&copy; OpenStreetMap contributors &copy; CARTO', subdomains: "abcd", maxZoom: 19 });
+
+  // Route map
+  const { pts, km } = greatCircle(TRIP.from, TRIP.to);
+  const rm = L.map("routeMap", { scrollWheelZoom: false, worldCopyJump: false });
+  tiles().addTo(rm);
+  L.polyline(pts, { color: "#c8372d", weight: 3, dashArray: "8 8" }).addTo(rm);
+  const end = pts[pts.length-1], start = pts[0];
+  L.circleMarker(start, { radius: 8, color: "#1b2340", fillColor: "#1f7a6d", fillOpacity: 1 }).addTo(rm).bindTooltip(TRIP.from.name, { permanent: true, direction: "right" });
+  L.circleMarker(end, { radius: 8, color: "#1b2340", fillColor: "#c8372d", fillOpacity: 1 }).addTo(rm).bindTooltip(TRIP.to.name, { permanent: true, direction: "left" });
+  const mid = pts[Math.floor(pts.length/2)];
+  L.marker(mid, { icon: L.divIcon({ className: "plane", html: "✈️", iconSize: [24,24] }) }).addTo(rm);
+  rm.fitBounds(L.latLngBounds(pts), { padding: [30,30] });
+  const mi = Math.round(km * 0.621371);
+  $("routeStats").innerHTML = `<span class="chip">📏 About ${mi.toLocaleString()} miles as the crow flies</span><span class="chip">🕐 Seoul is 13 hours ahead of Tampa in summer</span><span class="chip">🧳 Usually one connection on the way</span>`;
+
+  // Seoul map
+  const colors = { "Palace":"#e0a526", "Market":"#c8372d", "K-pop":"#d6458f", "Food & culture":"#1f7a6d", "Views":"#1b2340" };
+  const sm = L.map("seoulMap", { scrollWheelZoom: false });
+  tiles().addTo(sm);
+  const group = L.featureGroup(TRIP.places.map(p =>
+    L.circleMarker([p.lat, p.lng], { radius: 9, color: "#fff", weight: 2, fillColor: colors[p.type] || "#1b2340", fillOpacity: .95 })
+      .bindPopup(`<b>${esc(p.name)}</b><br><span class="small">${esc(p.type)}</span><br>${esc(p.note||"")}`)
+  )).addTo(sm);
+  sm.fitBounds(group.getBounds(), { padding: [30,30] });
+  const used = [...new Set(TRIP.places.map(p => p.type))];
+  $("legend").innerHTML = used.map(t => `<span style="--c:${colors[t]||'#1b2340'}">${esc(t)}</span>`).join("");
+}
+</script>
+</body>
+</html>
