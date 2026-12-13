@@ -307,10 +307,22 @@ async function loadSheet(){
   if (!SHEET_ID) return;
   try {
     const [ups, settings] = await Promise.all([sheetTab("Updates"), sheetTab("Settings")]);
-    const list = ups.slice(1).filter(r => (r[2]||"").trim()).map(r => ({
-      date: (r[0]||"").trim().slice(0,10), tag: (r[1]||"Prep").trim(), title: r[2].trim(),
-      text: (r[3]||"").trim(), image: (r[4]||"").trim(), link: (r[5]||"").trim()
-    })).sort((a,b) => b.date.localeCompare(a.date));
+    // Accepts 2027-05-30, 5/30/2027, 5/30 (year guessed), or Google's date-time text
+    const toISO = raw => {
+      const s = String(raw||"").trim(); let y, m, d, x;
+      if ((x = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) [, y, m, d] = x;
+      else if ((x = s.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/))) {
+        [, m, d, y] = x;
+        if (!y) { const now = new Date(); y = now.getFullYear();
+          const t = new Date(y, m-1, d); if (t - now > 182*864e5) y--; else if (now - t > 182*864e5) y++; }
+        else if (y.length === 2) y = "20" + y;
+      } else { const t = new Date(s); if (isNaN(t)) return new Date().toISOString().slice(0,10); return t.toISOString().slice(0,10); }
+      return `${y}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+    };
+    const list = ups.slice(1).map((r, i) => ({ r, i })).filter(({r}) => (r[2]||"").trim()).map(({r, i}) => ({
+      date: toISO(r[0]), tag: (r[1]||"Prep").trim(), title: r[2].trim(),
+      text: (r[3]||"").trim(), image: (r[4]||"").trim(), link: (r[5]||"").trim(), row: i
+    })).sort((a,b) => b.date.localeCompare(a.date) || b.row - a.row); // same day: lower rows first
     if (list.length) TRIP.updates = list;
     const s = Object.fromEntries(settings.slice(1).map(r => [(r[0]||"").trim(), (r[1]||"").trim()]));
     const n = parseFloat(String(s.raised||"").replace(/[$,]/g,""));
