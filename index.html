@@ -74,6 +74,16 @@ const TRIP = {
   from: { name: "Tampa (TPA)", lat: 27.9755, lng: -82.5332 },
   to:   { name: "Seoul Incheon (ICN)", lat: 37.4602, lng: 126.4407 },
 
+  // Photo rotator (above the thermometer). Only use photos you're allowed to reuse,
+  // and keep the credit. file = the Wikimedia Commons file name.
+  photos: [
+    { file: "Gyeongbokgung(palace)_Geunjeongjeon(hall).jpg", caption: "Gyeongbokgung Palace", credit: "Brady Bellini", license: "CC0", licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/", pos: "center 60%" },
+    { file: "Seoul-night-pano-cropped.jpg", caption: "Seoul at night, with N Seoul Tower on Namsan", credit: "KLuwak", license: "CC BY-SA 3.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/", pos: "45% center" },
+    { file: "Changdeokgung-Injeongjeon.jpg", caption: "Changdeokgung Palace", credit: "Jordan Wooley", license: "CC BY-SA 2.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/2.0/", pos: "center" },
+    { file: "Myeong-dong_street_by_night.JPG", caption: "Myeongdong by night", credit: "Adbar", license: "CC BY-SA 3.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/", pos: "center 40%" },
+    { file: "Seoul_Gyeongbok-gung-3.jpg", caption: "Geunjeongjeon, the throne hall at Gyeongbokgung", credit: "Johannes Barre (iGEL)", license: "CC BY-SA 3.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/", pos: "center" }
+  ],
+
   // Places on the Seoul map. type: "Palace", "Market", "K-pop", "Food & culture", "Views"
   places: [
     { name: "Gyeongbokgung Palace", type: "Palace", lat: 37.5796, lng: 126.9770, note: "The grand royal palace. Free entry if you wear hanbok!" },
@@ -131,6 +141,19 @@ const TRIP = {
   .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px}
   .grid2{display:grid;grid-template-columns:1.3fr 1fr;gap:24px}
   @media(max-width:760px){.grid2{grid-template-columns:1fr}.hero .hangul{font-size:110px}}
+  .rotator{position:relative;margin:8px 0 0;border-radius:18px;overflow:hidden;height:clamp(240px,42vw,440px);background:#1b2340}
+  .slides img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.2s ease}
+  .slides img.on{opacity:1}
+  .rotCap{position:absolute;left:0;right:0;bottom:0;padding:44px 20px 14px;background:linear-gradient(transparent,rgba(10,14,30,.78));color:#fff;display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+  .rotCap b{font:600 20px/1.2 var(--serif);display:block}
+  .rotCap .credit{font-size:12px;opacity:.85}
+  .rotCap .credit a{color:#fff}
+  .dots{display:flex;gap:6px;flex-shrink:0}
+  .dots button{width:9px;height:9px;border-radius:50%;border:0;padding:0;background:rgba(255,255,255,.45);cursor:pointer}
+  .dots button.on{background:#fff}
+  .rotBtn{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.85);color:#1b2340;font-size:26px;line-height:38px;cursor:pointer}
+  .rotBtn.prev{left:12px}.rotBtn.next{right:12px}
+  @media (prefers-reduced-motion: reduce){.slides img{transition:none}}
   .bigmoney{font:600 52px/1 var(--serif)}
   .thermoCard{display:grid;grid-template-columns:130px 1fr;gap:22px;align-items:start}
   .thermo svg{width:130px;height:auto;display:block}
@@ -212,6 +235,12 @@ const TRIP = {
 </header>
 
 <main class="wrap">
+  <section class="rotator" id="rotator" aria-roledescription="carousel" aria-label="Photos of Seoul">
+    <div class="slides" id="slides"></div>
+    <button class="rotBtn prev" id="rotPrev" aria-label="Previous photo">‹</button>
+    <button class="rotBtn next" id="rotNext" aria-label="Next photo">›</button>
+    <div class="rotCap"><div id="rotText"></div><div class="dots" id="rotDots"></div></div>
+  </section>
   <section class="grid2">
     <div class="card thermoCard">
       <div class="thermo" id="thermo"></div>
@@ -438,8 +467,48 @@ function renderUpdates(){
 }
 renderUpdates();
 renderMaps();
+renderRotator();
 }
 
+
+// ---- Photo rotator ----
+function renderRotator(){
+  const box = document.getElementById("rotator");
+  const P = (TRIP.photos || []).filter(p => p.file);
+  if (!P.length) { box.remove(); return; }
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const src = f => "https://commons.wikimedia.org/wiki/Special:FilePath/" + encodeURIComponent(f) + "?width=1280";
+  const page = f => "https://commons.wikimedia.org/wiki/File:" + encodeURIComponent(f.replace(/ /g, "_"));
+  let live = P.map((p, i) => ({ ...p, i }));
+  const slides = document.getElementById("slides"), dots = document.getElementById("rotDots"), text = document.getElementById("rotText");
+  slides.innerHTML = live.map(p => `<img data-i="${p.i}" src="${src(p.file)}" alt="${esc(p.caption)}" style="object-position:${esc(p.pos || "center")}" ${p.i ? 'loading="lazy"' : ""}>`).join("");
+  let cur = 0, timer;
+  const imgs = () => [...slides.querySelectorAll("img")];
+  function drawDots(){ dots.innerHTML = live.map((_, k) => `<button class="${k === cur ? "on" : ""}" aria-label="Photo ${k + 1}"></button>`).join("");
+    [...dots.children].forEach((b, k) => b.onclick = () => { show(k); restart(); }); }
+  function show(k){
+    if (!live.length) { box.remove(); return; }
+    cur = (k + live.length) % live.length;
+    const p = live[cur];
+    imgs().forEach(im => im.classList.toggle("on", +im.dataset.i === p.i));
+    text.innerHTML = `<b>${esc(p.caption)}</b><span class="credit">Photo: <a href="${page(p.file)}" target="_blank" rel="noopener">${esc(p.credit)}</a>, <a href="${esc(p.licenseUrl)}" target="_blank" rel="noopener">${esc(p.license)}</a>, via Wikimedia Commons</span>`;
+    drawDots();
+  }
+  // drop any photo that fails to load
+  imgs().forEach(im => im.addEventListener("error", () => {
+    const curId = live[cur] ? live[cur].i : -1;
+    live = live.filter(p => p.i !== +im.dataset.i); im.remove();
+    cur = Math.max(0, live.findIndex(p => p.i === curId));
+    show(cur); restart();
+  }));
+  const still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function restart(){ clearInterval(timer); if (!still && live.length > 1) timer = setInterval(() => show(cur + 1), 5500); }
+  document.getElementById("rotPrev").onclick = () => { show(cur - 1); restart(); };
+  document.getElementById("rotNext").onclick = () => { show(cur + 1); restart(); };
+  box.addEventListener("mouseenter", () => clearInterval(timer));
+  box.addEventListener("mouseleave", restart);
+  show(0); restart();
+}
 // ---- Maps ----
 function greatCircle(a, b, n = 128){
   const r = Math.PI/180, la1=a.lat*r, lo1=a.lng*r, la2=b.lat*r, lo2=b.lng*r;
