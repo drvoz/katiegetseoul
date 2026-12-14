@@ -13,7 +13,7 @@ Updates, money raised, donation links, Instagram and supporter names come from t
 
 ## Bigger changes: edit the TRIP block
 For the story, budget, perks, plan or map places, open `index.html` on GitHub, click the pencil icon, and edit the **TRIP** block at the top:
-- `name`, `instagram`, and the `donate` links (Venmo, PayPal, Cash App, GoFundMe)
+- `name` and `instagram`
 - `raised`: change this whenever money comes in
 - `updates`: copy an update block, paste it at the **top** of the list, and edit it. Tags: `Prep`, `Seoul`, `Reflection`
 - `supporters`: add names only with permission

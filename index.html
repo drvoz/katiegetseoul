@@ -53,14 +53,6 @@ const TRIP = {
     { amount: 200, text: "one concert ticket" }
   ],
 
-  // Donation links. Leave a link as "" to hide that button.
-  donate: {
-    venmo:   "",   // e.g. "https://venmo.com/u/yourhandle"
-    paypal:  "",   // e.g. "https://paypal.me/yourhandle"
-    cashapp: "",   // e.g. "https://cash.app/$yourhandle"
-    gofundme:""    // e.g. "https://gofund.me/xxxx"
-  },
-
   instagram: "",   // e.g. "https://instagram.com/yourhandle"
 
   // Thank-you perks
@@ -307,9 +299,8 @@ const TRIP = {
             <div><span class="bigmoney" id="raised"></span> <span class="of" id="goal"></span></div>
             <div class="pctBig" id="pct"></div>
           </div>
-          <div class="btns" id="donateBtns"></div>
         </div>
-        <p class="small" id="noLinks" hidden>To give, reply to the message you got from Uncle Voz and he'll send the details.</p>
+        <p class="small" id="noLinks">To give, reply to the message you got from Uncle Voz and he'll send the details.</p>
         <h3 class="subhead">Where every dollar goes</h3>
         <p class="small">Donations fill the list from the top down: flights first, then the Airbnb, and so on.</p>
         <table class="ledger" id="ledger"></table>
@@ -411,8 +402,7 @@ async function loadSheet(){
     const n = parseFloat(String(s.raised||"").replace(/[$,]/g,""));
     if (!isNaN(n)) TRIP.raised = n;
     if (s.name) TRIP.name = s.name;
-    if (s.instagram) TRIP.instagram = s.instagram;
-    ["venmo","paypal","cashapp","gofundme"].forEach(k => { if (s[k]) TRIP.donate[k] = s[k]; });
+    if (/^https?:\/\//i.test(s.instagram || "")) TRIP.instagram = s.instagram;
     if (s.supporters) TRIP.supporters = s.supporters.split(",").map(x => x.trim()).filter(Boolean);
   } catch (e) { console.warn("Sheet not reachable, using built-in content", e); }
 }
@@ -474,14 +464,7 @@ $("ledger").innerHTML = `<tr><th></th><th>Item</th><th class="amt">Cost</th><th 
 }).join("") + `<tr class="total"><td></td><td>Total goal</td><td class="amt">${money(goal)}</td><td class="st">${money(TRIP.raised)} raised · ${pct}%</td></tr>`;
 $("gifts").innerHTML = (TRIP.giftExamples || []).map(g => `<div><b>${money(g.amount)}</b>${esc(g.text)}</div>`).join("");
 
-const labels = {venmo:"Venmo", paypal:"PayPal", cashapp:"Cash App", gofundme:"GoFundMe"};
-let anyLink = false;
-Object.entries(TRIP.donate).forEach(([k,url], i) => {
-  if (!url) return; anyLink = true;
-  $("donateBtns").insertAdjacentHTML("beforeend", `<a class="btn ${i%2?'alt':''}" href="${esc(url)}" target="_blank" rel="noopener">Give with ${labels[k]||k}</a>`);
-});
-$("noLinks").hidden = anyLink;
-if (TRIP.instagram) $("igBtn").innerHTML = `<a class="btn ghost" href="${esc(TRIP.instagram)}" target="_blank" rel="noopener">Follow on Instagram</a>`;
+if (/^https?:\/\//i.test(TRIP.instagram || "")) $("igBtn").innerHTML = `<a class="btn ghost" href="${esc(TRIP.instagram)}" target="_blank" rel="noopener">Follow on Instagram</a>`;
 
 // countdown
 function tick(){
